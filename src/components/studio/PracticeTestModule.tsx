@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   XCircle,
 } from 'lucide-react';
-import { createRandomizedVariant } from '../../constants/boneUnitData';
+import { createRandomizedVariantFromPool } from '../../utils/practiceVariantGenerator';
 import type {
   MascotMood,
   OpenQuestion,
@@ -25,6 +25,8 @@ import { BoneDiagramCanvas } from './BoneDiagrams';
 
 interface PracticeTestModuleProps {
   variants: PracticeTestVariant[];
+  unitId?: string;
+  unitTitle?: string;
 }
 
 type TestStep = 'single' | 'multi' | 'open' | 'diagram' | 'result';
@@ -166,7 +168,7 @@ function computeGradeInfo(
       gradeText,
       verdict,
       mood: 'excited',
-      mascotSpeech: `Wahnsinn! Mit ${percent}% liegst du bei ${gradeText}. Die Knochenlehre sitzt bis ins letzte Detail — du bist absolut bereit für den Test!`,
+      mascotSpeech: `Wahnsinn! Mit ${percent}% liegst du bei ${gradeText}. Das gesamte Thema sitzt bis ins letzte Detail — du bist absolut bereit für den Test!`,
       toneClass: 'border-emerald-300 bg-emerald-50/70 text-emerald-950',
     };
   }
@@ -184,7 +186,7 @@ function computeGradeInfo(
       gradeText,
       verdict,
       mood: 'thinking',
-      mascotSpeech: `Solide Basis mit ${percent}% — geschätzte Note: ${gradeText}. Du bist schon über der Bestehensgrenze, solltest aber Bänder/Sehnen und die Latein-Namen noch einmal wiederholen.`,
+      mascotSpeech: `Solide Basis mit ${percent}% — geschätzte Note: ${gradeText}. Du bist schon über der Bestehensgrenze, solltest aber Schlüsselbegriffe und Unterschiede noch einmal wiederholen.`,
       toneClass: 'border-amber-300 bg-amber-50/70 text-amber-950',
     };
   }
@@ -212,13 +214,17 @@ function loadSavedAttempts(): PracticeAttemptRecord[] {
     const raw = localStorage.getItem(ATTEMPTS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
+    return Array.isArray(parsed) ? parsed.slice(0, 16) : [];
   } catch {
     return [];
   }
 }
 
-export function PracticeTestModule({ variants }: PracticeTestModuleProps) {
+export function PracticeTestModule({
+  variants,
+  unitId,
+}: PracticeTestModuleProps) {
+  const normalizedUnitId = unitId || 'anatomie-knochen-1';
   const [customMixVariants, setCustomMixVariants] = useState<PracticeTestVariant[]>([]);
   const allVariants = useMemo(
     () => [...variants, ...customMixVariants],
@@ -305,6 +311,21 @@ export function PracticeTestModule({ variants }: PracticeTestModuleProps) {
     scrollToStageTop();
   };
 
+  useEffect(() => {
+    setCustomMixVariants([]);
+    setSelectedVariantId(variants[0]?.id || '');
+    setSingleAnswers({});
+    setMultiAnswers({});
+    setOpenAnswers({});
+    setOpenChecked({});
+    setOpenManualOverrides({});
+    setDiagramAnswers({});
+    setActivePinByTask({});
+    setHintVisibleByTask({});
+    setSavedForCurrentRun(false);
+    setStep('single');
+  }, [normalizedUnitId, variants]);
+
   const handleSelectVariant = (id: string) => {
     setSelectedVariantId(id);
     resetCurrentAttempt();
@@ -312,7 +333,7 @@ export function PracticeTestModule({ variants }: PracticeTestModuleProps) {
 
   const handleGenerateNewMix = () => {
     const nextSeed = customMixVariants.length + 2;
-    const newVar = createRandomizedVariant(nextSeed);
+    const newVar = createRandomizedVariantFromPool(variants, nextSeed);
     setCustomMixVariants((prev) => [...prev, newVar]);
     setSelectedVariantId(newVar.id);
     resetCurrentAttempt();
@@ -576,7 +597,8 @@ export function PracticeTestModule({ variants }: PracticeTestModuleProps) {
     setStep('result');
     if (!savedForCurrentRun) {
       const record: PracticeAttemptRecord = {
-        id: `${activeVariant.id}-${Date.now()}`,
+        id: `${normalizedUnitId}-${activeVariant.id}-${Date.now()}`,
+        unitId: normalizedUnitId,
         variantId: activeVariant.id,
         variantTitle: activeVariant.title,
         completedAtIso: new Date().toISOString(),
@@ -585,7 +607,7 @@ export function PracticeTestModule({ variants }: PracticeTestModuleProps) {
         percent: scores.percent,
         gradeLabel: gradeInfo.gradeText,
       };
-      const next = [record, ...attempts].slice(0, 8);
+      const next = [record, ...attempts].slice(0, 16);
       setAttempts(next);
       setSavedForCurrentRun(true);
       try {
@@ -595,6 +617,14 @@ export function PracticeTestModule({ variants }: PracticeTestModuleProps) {
       }
     }
   };
+
+  const unitAttempts = useMemo(
+    () =>
+      attempts
+        .filter((a) => (a.unitId || 'anatomie-knochen-1') === normalizedUnitId)
+        .slice(0, 8),
+    [attempts, normalizedUnitId]
+  );
 
   const currentStepIdx = STEP_META.findIndex((s) => s.id === step);
 
@@ -1093,7 +1123,7 @@ export function PracticeTestModule({ variants }: PracticeTestModuleProps) {
               Teil 4 · Bilder &amp; Anatomie-Grafiken beschriften
             </h4>
             <p className="text-sm text-slate-600 mt-0.5">
-              Ziehe einen Begriff direkt auf eine Nummer (1–8) auf dem Knochen — oder tippe erst auf einen Punkt und wähle dann den Fachbegriff aus.
+              Ziehe einen Begriff direkt auf eine Nummer auf der Grafik — oder tippe erst auf einen Punkt und wähle dann den Fachbegriff aus.
             </p>
           </div>
 
@@ -1557,13 +1587,13 @@ export function PracticeTestModule({ variants }: PracticeTestModuleProps) {
           </div>
 
           {/* Saved Previous Attempts */}
-          {attempts.length > 0 && (
+          {unitAttempts.length > 0 && (
             <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
               <h5 className="font-display text-sm font-bold text-[#0b2545]">
                 Deine bisherigen Probetest-Ergebnisse
               </h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                {attempts.map((a) => (
+                {unitAttempts.map((a) => (
                   <div
                     key={a.id}
                     className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1"

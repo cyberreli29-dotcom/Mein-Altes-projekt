@@ -205,7 +205,13 @@ export interface OpenQuestion {
   maxPoints: number;
 }
 
-export type DiagramKind = 'long_bone' | 'bone_layers' | 'bone_types';
+export type DiagramKind =
+  | 'long_bone'
+  | 'bone_layers'
+  | 'bone_types'
+  | 'connective_classification'
+  | 'cartilage_types'
+  | 'connective_fibers';
 
 export interface DiagramPin {
   id: string;
@@ -247,6 +253,7 @@ export interface PracticeTestVariant {
 
 export interface PracticeAttemptRecord {
   id: string;
+  unitId?: string;
   variantId: string;
   variantTitle: string;
   completedAtIso: string;
@@ -258,11 +265,18 @@ export interface PracticeAttemptRecord {
 
 export interface LearningUnitContent {
   unitCode: string;
+  summaryKind?: 'bone' | 'connective_tissue';
+  summaryTitle?: string;
+  summaryBadge?: string;
+  heroImageUrl?: string;
+  heroImageAlt?: string;
+  quickTileSummarySubtitle?: string;
   audioUrl: string;
   audioTitle: string;
   audioDurationLabel: string;
   audioChapters: AudioChapter[];
   videoUrl?: string;
+  videoTitle?: string;
   videoNote: string;
   slides: SlideItem[];
   mindmapExternalUrl: string;

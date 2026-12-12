@@ -8,6 +8,7 @@ interface TestDetailModalProps {
   test: TestItem | null;
   initialStep?: StudioStepId;
   onClose: () => void;
+  onLaunchGame?: (unitId: string) => void;
 }
 
 type DetailTab = 'summary' | 'tasks' | 'mindmap';
@@ -16,6 +17,7 @@ export function TestDetailModal({
   test,
   initialStep,
   onClose,
+  onLaunchGame,
 }: TestDetailModalProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>('summary');
 
@@ -27,6 +29,7 @@ export function TestDetailModal({
         test={test}
         initialStep={initialStep}
         onClose={onClose}
+        onLaunchGame={onLaunchGame}
       />
     );
   }

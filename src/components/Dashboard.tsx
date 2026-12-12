@@ -45,6 +45,7 @@ import { TestDetailModal } from './TestDetailModal';
 import { TestsView } from './TestsView';
 import { TourOverlay } from './TourOverlay';
 import { UsersAdminView } from './UsersAdminView';
+import { BioFlyGameModal } from './game/BioFlyGameModal';
 import type { StudioStepId } from './studio/LearningUnitStudio';
 
 const DASH_TOUR_SEEN_PREFIX = '3bt1_tour_dash_seen_';
@@ -67,10 +68,17 @@ export function Dashboard() {
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [tourActive, setTourActive] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false);
+  const [gameInitialUnitId, setGameInitialUnitId] = useState<string>('all');
 
   const handleSelectTest = useCallback((test: TestItem, initialStep?: StudioStepId) => {
     setSelectedTestStep(initialStep || 'media');
     setSelectedTest(test);
+  }, []);
+
+  const handleLaunchGame = useCallback((unitId?: string) => {
+    setGameInitialUnitId(unitId || 'all');
+    setGameOpen(true);
   }, []);
 
   const loadTests = useCallback(async () => {
@@ -547,6 +555,7 @@ export function Dashboard() {
             tests={tests}
             loading={testsLoading}
             onSelectTest={handleSelectTest}
+            onLaunchGame={handleLaunchGame}
           />
         )}
 
@@ -599,6 +608,14 @@ export function Dashboard() {
         test={selectedTest}
         initialStep={selectedTestStep}
         onClose={() => setSelectedTest(null)}
+        onLaunchGame={handleLaunchGame}
+      />
+
+      <BioFlyGameModal
+        open={gameOpen}
+        tests={tests}
+        initialUnitId={gameInitialUnitId}
+        onClose={() => setGameOpen(false)}
       />
 
       {lightboxSrc && (

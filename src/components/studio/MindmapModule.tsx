@@ -905,10 +905,10 @@ export function MindmapModule({
             <span>Interaktive NotebookLM-Mindmap · Vollständig aufgeklappt</span>
           </div>
           <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0b2545]">
-            Mindmap: Aufbau &amp; Funktion unserer Knochen
+            Mindmap: {root.title}
           </h3>
           <p className="text-sm text-slate-600 mt-1">
-            Alle 4 Themenäste mit ihren Unterpunkten auf einen Blick — Zweige über{' '}
+            Alle {root.children?.length || 0} Themenäste mit ihren Unterpunkten auf einen Blick — Zweige über{' '}
             <span className="font-semibold text-[#0b2545]">&lt; / &gt;</span> auf- und zuklappen oder Knoten für Prüfungsdetails anklicken.
           </p>
         </div>

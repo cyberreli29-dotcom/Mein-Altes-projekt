@@ -22,6 +22,9 @@ export function BoneDiagramCanvas({
 }: BoneDiagramsProps) {
   const isLongSection =
     task.diagram === 'long_bone' || task.diagram === 'bone_layers';
+  const isClassification = task.diagram === 'connective_classification';
+  const isCartilage = task.diagram === 'cartilage_types';
+  const isConnectiveFibers = task.diagram === 'connective_fibers';
 
   return (
     <div className="relative w-full bg-[#f8fafc] border border-slate-200 rounded-2xl overflow-hidden select-none">
@@ -247,6 +250,186 @@ export function BoneDiagramCanvas({
               <line x1="176" y1="220" x2="166" y2="220" stroke="#0b2545" strokeWidth="1.8" />
             </>
           )}
+        </svg>
+      ) : isClassification ? (
+        <svg
+          viewBox="0 0 600 340"
+          className="w-full h-auto block"
+          role="img"
+          aria-label="Schematische Einteilung des Binde-, Fett- und Stützgewebes"
+        >
+          {/* Header pill */}
+          <rect x="170" y="12" width="260" height="30" rx="10" fill="#0b2545" />
+          <text x="300" y="31" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#ffffff">
+            EINTEILUNG BINDE- &amp; STÜTZGEWEBE
+          </text>
+
+          {/* Branch lines */}
+          <path d="M 300 42 L 300 54 M 108 54 L 492 54 M 108 54 L 108 62 M 300 54 L 300 62 M 492 54 L 492 62" stroke="#94a3b8" strokeWidth="2" fill="none" />
+          <line x1="108" y1="118" x2="108" y2="244" stroke="#f59e0b" strokeWidth="2" strokeDasharray="4 3" />
+          <line x1="492" y1="118" x2="492" y2="244" stroke="#0d9488" strokeWidth="2" strokeDasharray="4 3" />
+
+          {/* Left Column: Fettgewebe (Ast A) */}
+          <rect x="28" y="62" width="160" height="56" rx="12" fill="#fef3c7" stroke="#d97706" strokeWidth="1.8" />
+          <circle cx="52" cy="90" r="10" fill="#fde047" stroke="#b45309" strokeWidth="1.4" />
+          <circle cx="70" cy="84" r="7.5" fill="#fef08a" stroke="#b45309" strokeWidth="1.4" />
+          <text x="158" y="94" textAnchor="middle" fontSize="10" fontWeight="700" fill="#92400e">Ast A</text>
+
+          <rect x="28" y="156" width="160" height="58" rx="12" fill="#fffbeb" stroke="#f59e0b" strokeWidth="1.6" />
+          <circle cx="54" cy="185" r="11" fill="#ffffff" stroke="#d97706" strokeWidth="1.5" />
+          <circle cx="54" cy="185" r="7" fill="#fef08a" />
+          <text x="158" y="189" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#b45309">Typ 1</text>
+
+          <rect x="28" y="244" width="160" height="58" rx="12" fill="#ffedd5" stroke="#ea580c" strokeWidth="1.6" />
+          <circle cx="54" cy="273" r="11" fill="#fed7aa" stroke="#c2410c" strokeWidth="1.5" />
+          <circle cx="50" cy="269" r="2.2" fill="#9a3412" />
+          <circle cx="58" cy="276" r="2.2" fill="#9a3412" />
+          <circle cx="50" cy="277" r="2" fill="#9a3412" />
+          <text x="158" y="277" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#c2410c">Typ 2</text>
+
+          {/* Center Column: Stützgewebe + Interzellularsubstanz (Ast B) */}
+          <rect x="216" y="62" width="168" height="56" rx="12" fill="#e0f2fe" stroke="#0284c7" strokeWidth="1.8" />
+          <rect x="238" y="79" width="24" height="22" rx="6" fill="#bae6fd" stroke="#0369a1" strokeWidth="1.4" />
+          <text x="352" y="94" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0369a1">Ast B</text>
+
+          <rect x="206" y="168" width="188" height="134" rx="14" fill="#f1f5f9" stroke="#475569" strokeWidth="1.8" />
+          <text x="300" y="190" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#0b2545">Interzellularsubstanz</text>
+          {/* Steel-concrete bar graphic centered around (300, 238) */}
+          <rect x="224" y="210" width="152" height="56" rx="10" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.2" />
+          <line x1="234" y1="224" x2="366" y2="224" stroke="#0f172a" strokeWidth="2.4" strokeDasharray="8 4" />
+          <line x1="234" y1="252" x2="366" y2="252" stroke="#0f172a" strokeWidth="2.4" strokeDasharray="8 4" />
+          <text x="300" y="286" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#475569">Stahlbeton-Prinzip (Abb. 1)</text>
+
+          {/* Right Column: Bindegewebe (Ast C) */}
+          <rect x="412" y="62" width="160" height="56" rx="12" fill="#ccfbf1" stroke="#0d9488" strokeWidth="1.8" />
+          <line x1="432" y1="84" x2="466" y2="79" stroke="#0f766e" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="432" y1="95" x2="466" y2="91" stroke="#0f766e" strokeWidth="2.2" strokeLinecap="round" />
+          <text x="544" y="94" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f766e">Ast C</text>
+
+          <rect x="412" y="156" width="160" height="58" rx="12" fill="#ecfdf5" stroke="#10b981" strokeWidth="1.6" />
+          <path d="M 430 180 Q 448 174 464 182 M 430 190 Q 448 184 464 192" stroke="#047857" strokeWidth="1.8" fill="none" />
+          <text x="542" y="189" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065f46">Unterast 1</text>
+
+          <rect x="412" y="244" width="160" height="58" rx="12" fill="#eef2ff" stroke="#4f46e5" strokeWidth="1.6" />
+          <path d="M 432 266 L 456 280 M 456 266 L 432 280 M 444 263 L 444 283" stroke="#4338ca" strokeWidth="1.5" />
+          <text x="542" y="277" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#312e81">Unterast 2</text>
+        </svg>
+      ) : isCartilage ? (
+        <svg
+          viewBox="0 0 600 280"
+          className="w-full h-auto block"
+          role="img"
+          aria-label="Vergleich der 3 Knorpeltypen und Regenerationsregel"
+        >
+          {/* Column dividers */}
+          <rect x="18" y="18" width="180" height="184" rx="14" fill="#fff1f2" stroke="#e11d48" strokeWidth="1.6" />
+          <rect x="210" y="18" width="180" height="184" rx="14" fill="#fefce8" stroke="#ca8a04" strokeWidth="1.6" />
+          <rect x="402" y="18" width="180" height="184" rx="14" fill="#eff6ff" stroke="#0284c7" strokeWidth="1.6" />
+
+          {/* Histology patterns top */}
+          {/* 1. Faserknorpel: dense thick collagen waves */}
+          <g stroke="#fb7185" strokeWidth="2.6" fill="none" opacity="0.8">
+            <path d="M 34 52 Q 108 40 182 54" />
+            <path d="M 34 64 Q 108 52 182 66" />
+            <path d="M 34 76 Q 108 64 182 78" />
+            <path d="M 34 88 Q 108 76 182 90" />
+          </g>
+          <circle cx="80" cy="68" r="7" fill="#ffffff" stroke="#be123c" strokeWidth="1.6" />
+          <circle cx="136" cy="74" r="7" fill="#ffffff" stroke="#be123c" strokeWidth="1.6" />
+
+          {/* 2. Elastischer Knorpel: dark branching elastic mesh */}
+          <g stroke="#475569" strokeWidth="1.5" fill="none" opacity="0.75">
+            <path d="M 228 48 Q 270 84 370 50" />
+            <path d="M 228 84 Q 300 44 372 86" />
+            <path d="M 250 42 L 340 94" />
+            <path d="M 350 42 L 250 94" />
+          </g>
+          <circle cx="272" cy="68" r="8" fill="#ffffff" stroke="#a16207" strokeWidth="1.6" />
+          <circle cx="330" cy="70" r="8" fill="#ffffff" stroke="#a16207" strokeWidth="1.6" />
+
+          {/* 3. Hyaliner Knorpel: smooth sparse-fiber matrix with cell pairs */}
+          <rect x="418" y="40" width="148" height="58" rx="10" fill="#dbeafe" stroke="#93c5fd" strokeWidth="1" />
+          <g fill="#ffffff" stroke="#0369a1" strokeWidth="1.5">
+            <circle cx="456" cy="66" r="6" />
+            <circle cx="468" cy="68" r="6" />
+            <circle cx="522" cy="66" r="6" />
+            <circle cx="534" cy="72" r="6" />
+          </g>
+
+          {/* Bottom anatomical icons (labels sit well above/below pin center y=162) */}
+          <text x="108" y="122" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#9f1239">Knorpeltyp A</text>
+          <path d="M 68 162 Q 108 144 148 162 Q 108 178 68 162 Z" fill="#fda4af" stroke="#be123c" strokeWidth="1.4" />
+
+          <text x="300" y="122" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#854d0e">Knorpeltyp B</text>
+          <path d="M 262 146 C 250 146, 250 180, 268 180 C 280 180, 278 160, 278 160" fill="none" stroke="#a16207" strokeWidth="2.4" strokeLinecap="round" />
+          <rect x="328" y="148" width="16" height="30" rx="4" fill="#fef08a" stroke="#a16207" strokeWidth="1.5" />
+
+          <text x="492" y="122" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#075985">Knorpeltyp C</text>
+          <path d="M 468 150 L 492 146 L 516 150 L 510 182 L 474 182 Z" fill="#bfdbfe" stroke="#0284c7" strokeWidth="1.5" />
+
+          {/* Very Important To Know Bottom Banner */}
+          <rect x="24" y="216" width="552" height="48" rx="12" fill="#0b2545" />
+          <text x="128" y="244" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#5eead4">
+            VERY IMPORTANT TO KNOW:
+          </text>
+          <text x="464" y="244" textAnchor="middle" fontSize="10" fontWeight="600" fill="#e2e8f0">
+            Diffusion statt Durchblutung
+          </text>
+        </svg>
+      ) : isConnectiveFibers ? (
+        <svg
+          viewBox="0 0 600 280"
+          className="w-full h-auto block"
+          role="img"
+          aria-label="Histologischer Vergleich der 4 Bindegewebsarten"
+        >
+          {/* 4 Quadrants */}
+          <rect x="18" y="16" width="268" height="114" rx="14" fill="#fdf2f8" stroke="#db2777" strokeWidth="1.6" />
+          <rect x="314" y="16" width="268" height="114" rx="14" fill="#fdf2f8" stroke="#be185d" strokeWidth="1.6" />
+          <rect x="18" y="150" width="268" height="114" rx="14" fill="#f8fafc" stroke="#0d9488" strokeWidth="1.6" />
+          <rect x="314" y="150" width="268" height="114" rx="14" fill="#eef2ff" stroke="#4f46e5" strokeWidth="1.6" />
+
+          {/* Q1: Parallelfaserig (parallel wavy lines + flat nuclei) */}
+          <g stroke="#f472b6" strokeWidth="3" fill="none">
+            <path d="M 36 42 Q 150 34 268 44" />
+            <path d="M 36 58 Q 150 50 268 60" />
+            <path d="M 36 74 Q 150 66 268 76" />
+            <path d="M 36 90 Q 150 82 268 92" />
+            <path d="M 36 106 Q 150 98 268 108" />
+          </g>
+          <ellipse cx="90" cy="54" rx="9" ry="2.5" fill="#4c1d95" />
+          <ellipse cx="205" cy="86" rx="9" ry="2.5" fill="#4c1d95" />
+
+          {/* Q2: Geflechtartig (criss-crossing bundles) */}
+          <g stroke="#ec4899" strokeWidth="4.2" strokeLinecap="round" opacity="0.7" fill="none">
+            <path d="M 332 42 L 420 108" />
+            <path d="M 470 36 L 560 110" />
+            <path d="M 340 106 L 448 40" />
+            <path d="M 450 112 L 566 44" />
+            <path d="M 380 74 L 520 74" />
+          </g>
+
+          {/* Q3: Lockeres Bindegewebe (sparse fibers, lots of light ground substance) */}
+          <g stroke="#f472b6" strokeWidth="1.5" opacity="0.7" fill="none">
+            <path d="M 38 176 Q 90 198 140 172" />
+            <path d="M 160 220 Q 210 185 262 232" />
+            <path d="M 48 242 Q 112 215 190 245" />
+          </g>
+          <circle cx="84" cy="196" r="4" fill="#6b21a8" />
+          <circle cx="212" cy="186" r="4" fill="#6b21a8" />
+          <circle cx="110" cy="236" r="4" fill="#6b21a8" />
+
+          {/* Q4: Retikuläres Bindegewebe (fine honeycomb/reticulum mesh) */}
+          <g stroke="#818cf8" strokeWidth="1.4" fill="none">
+            <path d="M 340 180 L 400 205 L 460 178 L 530 205 L 560 178" />
+            <path d="M 335 235 L 400 205 L 465 240 L 530 205 L 565 240" />
+            <path d="M 400 165 L 400 250 M 460 165 L 465 250 M 530 165 L 530 250" />
+          </g>
+          <circle cx="400" cy="205" r="4.5" fill="#312e81" />
+          <circle cx="530" cy="205" r="4.5" fill="#312e81" />
+
+          {/* Center Matrix Hub */}
+          <rect x="220" y="124" width="160" height="32" rx="16" fill="#0b2545" stroke="#0d9488" strokeWidth="2" />
         </svg>
       ) : (
         <svg

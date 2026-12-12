@@ -3,11 +3,13 @@ import {
   ArrowRight,
   BookOpen,
   ClipboardCheck,
+  Gamepad2,
   Headphones,
   Layers,
   Network,
 } from 'lucide-react';
 import { SUBJECTS, SUBJECT_MAP } from '../constants/subjects';
+import { GAME_ART_ASSETS } from '../game/gameTypes';
 import type { SubjectId, TestItem } from '../types';
 import { filterTestsBySubject } from '../utils/validation';
 import { MascotAvatar } from './MascotAvatar';
@@ -17,53 +19,62 @@ interface TestsViewProps {
   tests: TestItem[];
   loading: boolean;
   onSelectTest: (test: TestItem, initialStep?: StudioStepId) => void;
+  onLaunchGame: (unitId?: string) => void;
 }
 
-const ANATOMY_HERO_IMAGE = '/src/assets/images/anatomy_bone_hero_1797007995497.jpg';
+const DEFAULT_ANATOMY_HERO_IMAGE = '/src/assets/images/anatomy_bone_hero_1797007995497.jpg';
 
-const STUDIO_QUICK_TILES: {
+function buildQuickTiles(unit: NonNullable<TestItem['unit']>): {
   step: StudioStepId;
   title: string;
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  {
-    step: 'media',
-    title: 'Audio & 12 Folien',
-    subtitle: 'Podcast + PowerPoint 1:1',
-    icon: Headphones,
-  },
-  {
-    step: 'summary',
-    title: 'Zusammenfassung',
-    subtitle: 'Aufbau, B-K-B & 5 Typen',
-    icon: BookOpen,
-  },
-  {
-    step: 'flashcards',
-    title: '3-Level Karten',
-    subtitle: 'Grün · Orange · Rot',
-    icon: Layers,
-  },
-  {
-    step: 'practice',
-    title: 'Probetests & Note',
-    subtitle: 'Fragen, Bilder & Maskottchen',
-    icon: ClipboardCheck,
-  },
-];
+}[] {
+  return [
+    {
+      step: 'media',
+      title: `Audio & ${unit.slides.length} Folien`,
+      subtitle: 'Podcast + PowerPoint 1:1',
+      icon: Headphones,
+    },
+    {
+      step: 'summary',
+      title: 'Zusammenfassung',
+      subtitle: unit.quickTileSummarySubtitle || 'Aufbau, B-K-B & 5 Typen',
+      icon: BookOpen,
+    },
+    {
+      step: 'flashcards',
+      title: '3-Level Karten',
+      subtitle: 'Grün · Orange · Rot',
+      icon: Layers,
+    },
+    {
+      step: 'practice',
+      title: 'Probetests & Note',
+      subtitle: 'Fragen, Bilder & Maskottchen',
+      icon: ClipboardCheck,
+    },
+  ];
+}
 
 export function TestsView({
   tests,
   loading,
   onSelectTest,
+  onLaunchGame,
 }: TestsViewProps) {
   const [selectedSubject, setSelectedSubject] = useState<SubjectId | 'all'>('all');
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [heroImgFailedById, setHeroImgFailedById] = useState<Record<string, boolean>>({});
 
   const filteredTests = useMemo(
     () => filterTestsBySubject(tests, selectedSubject),
     [tests, selectedSubject]
+  );
+
+  const playableUnits = useMemo(
+    () => tests.filter((t) => Boolean(t.unit && t.unit.practiceTests.length > 0)),
+    [tests]
   );
 
   return (
@@ -79,6 +90,89 @@ export function TestsView({
           Wähle ein Fach oder starte direkt eine Lerneinheit mit PowerPoint-Folien,
           Audio-Podcast, Mindmap, 3-Level-Karteikarten und Probetests.
         </p>
+      </div>
+
+      {/* 3BT1 Bio-Flug Lernspiel Launcher Card (wide banner on desktop, square icon on mobile) */}
+      <div
+        id="biofly-game-launcher"
+        className="bg-white rounded-3xl border border-[#d8e6df] shadow-sm overflow-hidden"
+      >
+        <button
+          type="button"
+          onClick={() => onLaunchGame('all')}
+          aria-label="3BT1 Bio-Flug Lernspiel öffnen"
+          className="relative block w-full bg-gradient-to-r from-[#00b5fb] to-[#00d2be] overflow-hidden group cursor-pointer text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-[#0d9488]/40"
+        >
+          {/* Wide Banner Icon for Tablet/Desktop (4:1 full edge-to-edge) */}
+          <img
+            src={GAME_ART_ASSETS.iconBannerWide}
+            alt="3BT1 Bio-Flug Lernspiel Banner"
+            className="hidden sm:block w-full max-h-[280px] object-cover object-center group-hover:scale-[1.015] transition-transform duration-300"
+          />
+          {/* Square Icon for Mobile Portrait */}
+          <img
+            src={GAME_ART_ASSETS.iconSquare}
+            alt="3BT1 Bio-Flug Lernspiel Icon"
+            className="block sm:hidden w-full max-h-[300px] object-contain mx-auto group-hover:scale-[1.02] transition-transform duration-300"
+          />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0b2545]/75 via-[#0b2545]/25 to-transparent" />
+          <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2 text-white">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0b2545]/85 text-emerald-300 text-xs font-bold">
+              <Gamepad2 className="w-3.5 h-3.5" />
+              Interaktives Lernspiel
+            </span>
+            <span className="text-xs font-bold bg-[#0d9488] px-3 py-1 rounded-lg shadow">
+              Jetzt spielen
+            </span>
+          </div>
+        </button>
+
+        <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <img
+              src={GAME_ART_ASSETS.iconSquare}
+              alt="Bio-Flug App-Icon"
+              className="hidden sm:block w-14 h-14 rounded-2xl object-cover border border-[#d8e6df] shadow-xs shrink-0"
+            />
+            <div>
+              <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0b2545] leading-tight">
+                3BT1 Bio-Flug · Schirmflug-Quiz
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed max-w-2xl">
+                Schwebe mit dem 3BT1-Maskottchen durch Vögel, Viren &amp; Gaswolken und
+                löse an jedem Wissens-Strang eine Prüfungsfrage der gewählten Untereinheit.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {playableUnits.map((u) => (
+              <button
+                key={`game-unit-${u.id}`}
+                type="button"
+                onClick={() => onLaunchGame(u.id)}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-[#0d9488] text-xs font-bold text-[#0b2545] cursor-pointer transition-colors"
+              >
+                <Gamepad2 className="w-3.5 h-3.5 text-[#0d9488]" />
+                <span>
+                  {u.id === 'anatomie-knochen-1'
+                    ? 'Knochen spielen'
+                    : u.id === 'anatomie-bindegewebe-2'
+                    ? 'Bindegewebe spielen'
+                    : u.title}
+                </span>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => onLaunchGame('all')}
+              className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+            >
+              <Gamepad2 className="w-4 h-4" />
+              <span>Spiel öffnen</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Mobile horizontal scroll rail, wraps cleanly on tablet/desktop */}
@@ -145,6 +239,13 @@ export function TestsView({
 
             /* Visual Showcase Layout for full interactive Learning Units (like Anatomie) */
             if (test.unit) {
+              const quickTiles = buildQuickTiles(test.unit);
+              const heroFailed = Boolean(heroImgFailedById[test.id]);
+              const heroSrc = test.unit.heroImageUrl || DEFAULT_ANATOMY_HERO_IMAGE;
+              const heroAlt =
+                test.unit.heroImageAlt ||
+                `Illustration zu ${test.title}`;
+
               return (
                 <article
                   key={test.id}
@@ -158,13 +259,18 @@ export function TestsView({
                       aria-label={`${test.title} öffnen`}
                       className="lg:col-span-5 relative min-h-[220px] sm:min-h-[280px] lg:min-h-full bg-[#f1f5f9] overflow-hidden group cursor-pointer text-left"
                     >
-                      {!heroImgFailed ? (
+                      {!heroFailed ? (
                         <img
-                          src={ANATOMY_HERO_IMAGE}
-                          alt="Anatomischer Querschnitt eines menschlichen Röhrenknochens"
+                          src={heroSrc}
+                          alt={heroAlt}
                           referrerPolicy="no-referrer"
-                          onError={() => setHeroImgFailed(true)}
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          onError={() =>
+                            setHeroImgFailedById((prev) => ({
+                              ...prev,
+                              [test.id]: true,
+                            }))
+                          }
+                          className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
                         />
                       ) : (
                         <div className="w-full h-full min-h-[220px] bg-gradient-to-br from-[#0b2545] to-[#0d9488] flex flex-col items-center justify-center p-6 text-white">
@@ -210,7 +316,7 @@ export function TestsView({
 
                         {/* 4 Visual Interactive Quick-Jump Tiles */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 mt-5">
-                          {STUDIO_QUICK_TILES.map((tile) => {
+                          {quickTiles.map((tile) => {
                             const Icon = tile.icon;
                             return (
                               <button
@@ -236,15 +342,30 @@ export function TestsView({
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <button
-                          type="button"
-                          onClick={() => onSelectTest(test, 'mindmap')}
-                          className="inline-flex items-center justify-center sm:justify-start gap-2 min-h-[44px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-[#0b2545] cursor-pointer whitespace-nowrap"
-                        >
-                          <Network className="w-4 h-4 text-[#0d9488]" />
-                          <span>Interaktive Mindmap öffnen</span>
-                        </button>
+                      <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onSelectTest(test, 'mindmap')}
+                            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-[#0b2545] cursor-pointer whitespace-nowrap"
+                          >
+                            <Network className="w-4 h-4 text-[#0d9488]" />
+                            <span>Mindmap</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onLaunchGame(test.id)}
+                            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 rounded-xl border border-[#0d9488]/35 bg-emerald-50/70 hover:bg-emerald-100 text-xs sm:text-sm font-bold text-[#0f766e] cursor-pointer whitespace-nowrap"
+                          >
+                            <img
+                              src={GAME_ART_ASSETS.iconSquare}
+                              alt=""
+                              className="w-5 h-5 rounded-md object-cover shrink-0"
+                            />
+                            <span>Lernspiel</span>
+                          </button>
+                        </div>
 
                         <button
                           type="button"

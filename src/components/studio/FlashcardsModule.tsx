@@ -31,6 +31,7 @@ import { MascotAvatar } from '../MascotAvatar';
 
 interface FlashcardsModuleProps {
   decks: FlashcardDeck[];
+  unitId?: string;
 }
 
 type CardStatus = 'known' | 'unknown';
@@ -389,12 +390,27 @@ function getAmountOptions(totalCards: number, unknownCount: number) {
   return options;
 }
 
-export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
+export function FlashcardsModule({ decks, unitId }: FlashcardsModuleProps) {
   const [selectedLevel, setSelectedLevel] = useState<FlashcardDifficulty>('easy');
   const activeDeck = useMemo(
     () => decks.find((d) => d.level === selectedLevel) || decks[0],
     [decks, selectedLevel]
   );
+
+  const deckKey = useCallback(
+    (level: FlashcardDifficulty) =>
+      unitId && unitId !== 'anatomie-knochen-1' ? `${unitId}:${level}` : level,
+    [unitId]
+  );
+
+  useEffect(() => {
+    setSelectedLevel('easy');
+    setRoundCursor(0);
+    setSlideDirection(1);
+    setIsFlipped(false);
+    setShowHint(false);
+    setShowAllCards(false);
+  }, [unitId]);
 
   // Per-deck persistent status: 'known' | 'unknown'
   const [statusByDeck, setStatusByDeck] = useState<
@@ -443,12 +459,13 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
   const advanceTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const deckStatus = statusByDeck[activeDeck.level] || {};
-  const deckHistory = roundHistoryByDeck[activeDeck.level] || [];
-  const roundMode = roundModeByDeck[activeDeck.level] || 'all';
-  const roundPhase: RoundPhase = roundPhaseByDeck[activeDeck.level] || 'setup';
-  const amountChoice: AmountChoice = amountChoiceByDeck[activeDeck.level] || 'moderat';
-  const roundResults = roundResultsByDeck[activeDeck.level] || {};
+  const activeKey = deckKey(activeDeck.level);
+  const deckStatus = statusByDeck[activeKey] || {};
+  const deckHistory = roundHistoryByDeck[activeKey] || [];
+  const roundMode = roundModeByDeck[activeKey] || 'all';
+  const roundPhase: RoundPhase = roundPhaseByDeck[activeKey] || 'setup';
+  const amountChoice: AmountChoice = amountChoiceByDeck[activeKey] || 'moderat';
+  const roundResults = roundResultsByDeck[activeKey] || {};
 
   // Overall deck stats
   const totalCardsInDeck = activeDeck.cards.length;
@@ -474,10 +491,10 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
 
   // Active queue of remaining cards in the current round
   const activeQueueIds = useMemo(() => {
-    const existing = roundQueuesByDeck[activeDeck.level];
+    const existing = roundQueuesByDeck[activeKey];
     if (existing !== undefined) return existing;
     return activeDeck.cards.map((c) => c.id);
-  }, [roundQueuesByDeck, activeDeck]);
+  }, [roundQueuesByDeck, activeKey, activeDeck]);
 
   const remainingCards = useMemo(
     () =>
@@ -538,7 +555,8 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
     ) => {
       clearPendingAdvance();
       const targetDeck = decks.find((d) => d.level === level) || activeDeck;
-      const currentStatus = statusByDeck[level] || {};
+      const scope = deckKey(level);
+      const currentStatus = statusByDeck[scope] || {};
       const currentDeckMasteredPct = Math.round(
         (targetDeck.cards.filter((c) => currentStatus[c.id] === 'known').length /
           Math.max(targetDeck.cards.length, 1)) *
@@ -584,20 +602,20 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
         }
       }
 
-      setRoundQueuesByDeck((prev) => ({ ...prev, [level]: ids }));
-      setRoundResultsByDeck((prev) => ({ ...prev, [level]: {} }));
-      setRoundModeByDeck((prev) => ({ ...prev, [level]: mode }));
+      setRoundQueuesByDeck((prev) => ({ ...prev, [scope]: ids }));
+      setRoundResultsByDeck((prev) => ({ ...prev, [scope]: {} }));
+      setRoundModeByDeck((prev) => ({ ...prev, [scope]: mode }));
       setRoundBaselineMasteryByDeck((prev) => ({
         ...prev,
-        [level]: currentDeckMasteredPct,
+        [scope]: currentDeckMasteredPct,
       }));
-      setRoundPhaseByDeck((prev) => ({ ...prev, [level]: 'playing' }));
+      setRoundPhaseByDeck((prev) => ({ ...prev, [scope]: 'playing' }));
       setRoundCursor(0);
       setSlideDirection(1);
       setIsFlipped(false);
       setShowHint(false);
     },
-    [activeDeck, decks, statusByDeck]
+    [activeDeck, deckKey, decks, statusByDeck]
   );
 
   const switchDeck = (level: FlashcardDifficulty) => {
@@ -612,7 +630,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
   const handleShuffle = () => {
     clearPendingAdvance();
     const ids = shuffleList(activeQueueIds);
-    setRoundQueuesByDeck((prev) => ({ ...prev, [activeDeck.level]: ids }));
+    setRoundQueuesByDeck((prev) => ({ ...prev, [activeKey]: ids }));
     setRoundCursor(0);
     setSlideDirection(1);
     setIsFlipped(false);
@@ -646,6 +664,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
       updatedDeckStatus: Record<string, CardStatus>
     ) => {
       const deck = decks.find((d) => d.level === level) || activeDeck;
+      const scope = deckKey(level);
       const answered = Object.keys(finalRoundResults);
       const rKnown = answered.filter(
         (id) => finalRoundResults[id] === 'known'
@@ -661,9 +680,9 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
         (deckMasteredCount / Math.max(deck.cards.length, 1)) * 100
       );
 
-      const prevEntries = roundHistoryByDeck[level] || [];
+      const prevEntries = roundHistoryByDeck[scope] || [];
       const prevEntry = prevEntries[0];
-      const baseline = roundBaselineMasteryByDeck[level];
+      const baseline = roundBaselineMasteryByDeck[scope];
       const deltaDeckPercent =
         prevEntry !== undefined
           ? deckMasteredPercent - prevEntry.deckMasteredPercent
@@ -674,9 +693,9 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
         prevEntry !== undefined ? rPercent - prevEntry.roundPercent : null;
 
       const entry: RoundHistoryEntry = {
-        id: `${level}-${Date.now()}`,
+        id: `${scope}-${Date.now()}`,
         roundNumber: prevEntries.length + 1,
-        mode: roundModeByDeck[level] || 'all',
+        mode: roundModeByDeck[scope] || 'all',
         roundKnown: rKnown,
         roundUnknown: rUnknown,
         roundTotal: answered.length,
@@ -689,7 +708,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
 
       const nextHistoryForLevel = [entry, ...prevEntries].slice(0, 8);
       setRoundHistoryByDeck((prev) => {
-        const nextAll = { ...prev, [level]: nextHistoryForLevel };
+        const nextAll = { ...prev, [scope]: nextHistoryForLevel };
         try {
           localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(nextAll));
         } catch {
@@ -697,10 +716,11 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
         }
         return nextAll;
       });
-      setRoundPhaseByDeck((prev) => ({ ...prev, [level]: 'finished' }));
+      setRoundPhaseByDeck((prev) => ({ ...prev, [scope]: 'finished' }));
     },
     [
       activeDeck,
+      deckKey,
       decks,
       roundBaselineMasteryByDeck,
       roundHistoryByDeck,
@@ -714,6 +734,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
         return;
       const targetCardId = currentCard.id;
       const level = activeDeck.level;
+      const scope = deckKey(level);
       const outcome: CardStatus = known ? 'known' : 'unknown';
 
       setSlideDirection(known ? 1 : -1);
@@ -723,18 +744,18 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
       const delay = known ? 480 : 420;
       advanceTimerRef.current = window.setTimeout(() => {
         const nextDeckStatus: Record<string, CardStatus> = {
-          ...(statusByDeck[level] || {}),
+          ...(statusByDeck[scope] || {}),
           [targetCardId]: outcome,
         };
         const nextRoundResults: Record<string, CardStatus> = {
-          ...(roundResultsByDeck[level] || {}),
+          ...(roundResultsByDeck[scope] || {}),
           [targetCardId]: outcome,
         };
         const nextQueue = activeQueueIds.filter((id) => id !== targetCardId);
 
-        setStatusByDeck((prev) => ({ ...prev, [level]: nextDeckStatus }));
-        setRoundResultsByDeck((prev) => ({ ...prev, [level]: nextRoundResults }));
-        setRoundQueuesByDeck((prev) => ({ ...prev, [level]: nextQueue }));
+        setStatusByDeck((prev) => ({ ...prev, [scope]: nextDeckStatus }));
+        setRoundResultsByDeck((prev) => ({ ...prev, [scope]: nextRoundResults }));
+        setRoundQueuesByDeck((prev) => ({ ...prev, [scope]: nextQueue }));
         setCardFeedback('none');
         setIsFlipped(false);
         setShowHint(false);
@@ -753,6 +774,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
       activeQueueIds,
       cardFeedback,
       currentCard,
+      deckKey,
       finalizeRound,
       roundPhase,
       roundResultsByDeck,
@@ -841,7 +863,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
         {decks.map((deck) => {
           const st = LEVEL_STYLES[deck.level];
           const isSelected = deck.level === activeDeck.level;
-          const dStatus = statusByDeck[deck.level] || {};
+          const dStatus = statusByDeck[deckKey(deck.level)] || {};
           const deckKnown = deck.cards.filter(
             (c) => dStatus[c.id] === 'known'
           ).length;
@@ -951,7 +973,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
                     clearPendingAdvance();
                     setRoundPhaseByDeck((prev) => ({
                       ...prev,
-                      [activeDeck.level]: 'setup',
+                      [activeKey]: 'setup',
                     }));
                   }}
                   className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
@@ -977,7 +999,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
                   clearPendingAdvance();
                   setRoundPhaseByDeck((prev) => ({
                     ...prev,
-                    [activeDeck.level]: 'setup',
+                    [activeKey]: 'setup',
                   }));
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
@@ -1098,7 +1120,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
                         onClick={() =>
                           setAmountChoiceByDeck((prev) => ({
                             ...prev,
-                            [activeDeck.level]: opt.id,
+                            [activeKey]: opt.id,
                           }))
                         }
                         className={`text-left rounded-2xl p-4 border backdrop-blur-md transition-all cursor-pointer flex flex-col justify-between gap-2.5 min-h-[112px] ${
@@ -1825,7 +1847,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
                       onClick={() =>
                         setRoundPhaseByDeck((prev) => ({
                           ...prev,
-                          [activeDeck.level]: 'setup',
+                          [activeKey]: 'setup',
                         }))
                       }
                       className="inline-flex items-center justify-center gap-2 px-4 min-h-[48px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#0b2545] text-xs sm:text-sm font-bold cursor-pointer"
@@ -1955,7 +1977,7 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
                     } else {
                       setRoundQueuesByDeck((prev) => ({
                         ...prev,
-                        [activeDeck.level]: [
+                        [activeKey]: [
                           card.id,
                           ...activeDeck.cards
                             .filter((c) => c.id !== card.id)
@@ -1964,15 +1986,15 @@ export function FlashcardsModule({ decks }: FlashcardsModuleProps) {
                       }));
                       setRoundResultsByDeck((prev) => ({
                         ...prev,
-                        [activeDeck.level]: {},
+                        [activeKey]: {},
                       }));
                       setRoundModeByDeck((prev) => ({
                         ...prev,
-                        [activeDeck.level]: 'all',
+                        [activeKey]: 'all',
                       }));
                       setRoundPhaseByDeck((prev) => ({
                         ...prev,
-                        [activeDeck.level]: 'playing',
+                        [activeKey]: 'playing',
                       }));
                       setRoundCursor(0);
                     }

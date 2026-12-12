@@ -1056,7 +1056,7 @@ export const BONE_LEARNING_UNIT: LearningUnitContent = {
   ],
   videoUrl: '/assets/aistudio/Die_R_stung_unseres_K_rpers_c5533ce2.mp4',
   videoNote:
-    'Das Erklärvideo „Die Rüstung unseres Körpers“ ist hier direkt eingebettet. Zusätzlich kannst du jederzeit eine eigene lokale .mp4/.webm-Videodatei laden oder im Tab „Folien-Video“ die 12 Folien mit Audio abspielen.',
+    'Das Erklärvideo „Die Rüstung unseres Körpers“ ist hier fest eingebettet. Alternativ kannst du im Tab „Folien-Video“ die 12 Folien synchron mit Audio abspielen.',
   slides: BONE_POWERPOINT_SLIDES,
   mindmapExternalUrl: 'https://notebooklm.link.google/ugVUMix8CXi0',
   mindmapExternalLabel: 'Original-Mindmap in NotebookLM öffnen',

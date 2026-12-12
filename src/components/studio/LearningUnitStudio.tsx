@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { SUBJECT_MAP } from '../../constants/subjects';
+import { GAME_ART_ASSETS } from '../../game/gameTypes';
 import type { TestItem } from '../../types';
 import { FlashcardsModule } from './FlashcardsModule';
 import { MediaAndSlidesModule } from './MediaAndSlidesModule';
@@ -28,62 +29,69 @@ interface LearningUnitStudioProps {
   test: TestItem;
   initialStep?: StudioStepId;
   onClose: () => void;
+  onLaunchGame?: (unitId: string) => void;
 }
 
-const STUDIO_STEPS: {
+function buildStudioSteps(unit: NonNullable<TestItem['unit']>): {
   id: StudioStepId;
   number: string;
   label: string;
   mobileLabel: string;
   comfortNote: string;
   icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  {
-    id: 'media',
-    number: '01',
-    label: 'Audio, Video & Folien',
-    mobileLabel: 'Folien',
-    comfortNote: 'Zuerst anhören & alle 12 PowerPoint-Folien 1:1 ansehen',
-    icon: Headphones,
-  },
-  {
-    id: 'summary',
-    number: '02',
-    label: 'Lernzusammenfassung',
-    mobileLabel: 'Wissen',
-    comfortNote: 'Visuelle Anatomie, B-K-B/K-S-M-S-K & alle 5 Knochentypen',
-    icon: BookOpen,
-  },
-  {
-    id: 'mindmap',
-    number: '03',
-    label: 'Mindmap',
-    mobileLabel: 'Mindmap',
-    comfortNote: 'Zusammenhänge vernetzen & in NotebookLM öffnen',
-    icon: Network,
-  },
-  {
-    id: 'flashcards',
-    number: '04',
-    label: 'Karteikarten',
-    mobileLabel: 'Karten',
-    comfortNote: 'Grün (Leicht) · Orange (Mittel) · Rot (Schwer)',
-    icon: Layers,
-  },
-  {
-    id: 'practice',
-    number: '05',
-    label: 'Probetests & Note',
-    mobileLabel: 'Test',
-    comfortNote: 'Mehrere Varianten + Maskottchen-Notenauswertung',
-    icon: ClipboardCheck,
-  },
-];
+}[] {
+  const isConnective = unit.summaryKind === 'connective_tissue';
+  return [
+    {
+      id: 'media',
+      number: '01',
+      label: 'Audio, Video & Folien',
+      mobileLabel: 'Folien',
+      comfortNote: `Zuerst anhören & alle ${unit.slides.length} PowerPoint-Folien 1:1 ansehen`,
+      icon: Headphones,
+    },
+    {
+      id: 'summary',
+      number: '02',
+      label: 'Lernzusammenfassung',
+      mobileLabel: 'Wissen',
+      comfortNote: isConnective
+        ? 'Interzellularsubstanz, Fett-, Knorpel- & Bindegewebs-Atlas'
+        : 'Visuelle Anatomie, B-K-B/K-S-M-S-K & alle 5 Knochentypen',
+      icon: BookOpen,
+    },
+    {
+      id: 'mindmap',
+      number: '03',
+      label: 'Mindmap',
+      mobileLabel: 'Mindmap',
+      comfortNote: 'Zusammenhänge vernetzen & in NotebookLM öffnen',
+      icon: Network,
+    },
+    {
+      id: 'flashcards',
+      number: '04',
+      label: 'Karteikarten',
+      mobileLabel: 'Karten',
+      comfortNote: 'Grün (Leicht) · Orange (Mittel) · Rot (Schwer)',
+      icon: Layers,
+    },
+    {
+      id: 'practice',
+      number: '05',
+      label: 'Probetests & Note',
+      mobileLabel: 'Test',
+      comfortNote: 'Mehrere Varianten + Maskottchen-Notenauswertung',
+      icon: ClipboardCheck,
+    },
+  ];
+}
 
 export function LearningUnitStudio({
   test,
   initialStep = 'media',
   onClose,
+  onLaunchGame,
 }: LearningUnitStudioProps) {
   const [activeStep, setActiveStep] = useState<StudioStepId>(initialStep);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -103,6 +111,7 @@ export function LearningUnitStudio({
   const unit = test.unit;
   if (!unit) return null;
 
+  const STUDIO_STEPS = buildStudioSteps(unit);
   const subjectMeta = SUBJECT_MAP[test.subject];
   const currentIdx = STUDIO_STEPS.findIndex((s) => s.id === activeStep);
   const currentStep = STUDIO_STEPS[currentIdx] || STUDIO_STEPS[0];
@@ -148,6 +157,21 @@ export function LearningUnitStudio({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {onLaunchGame && (
+              <button
+                type="button"
+                onClick={() => onLaunchGame(test.id)}
+                aria-label={`${test.title} als Bio-Flug Spiel starten`}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-[#0d9488]/40 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-[#0f766e] cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <img
+                  src={GAME_ART_ASSETS.iconSquare}
+                  alt=""
+                  className="w-5 h-5 rounded-md object-cover shrink-0"
+                />
+                <span className="hidden sm:inline">Bio-Flug Spiel</span>
+              </button>
+            )}
             <span className="text-[11px] sm:text-xs font-mono text-slate-500 tabular-nums whitespace-nowrap">
               {currentIdx + 1}/{STUDIO_STEPS.length}
             </span>
@@ -229,6 +253,7 @@ export function LearningUnitStudio({
             audioChapters={unit.audioChapters}
             slides={unit.slides}
             videoUrl={unit.videoUrl}
+            videoTitle={unit.videoTitle}
             videoNote={unit.videoNote}
           />
         )}
@@ -238,6 +263,12 @@ export function LearningUnitStudio({
             intro={unit.summaryIntro}
             sections={unit.summarySections}
             sourceNote={unit.sourceNote}
+            summaryKind={unit.summaryKind}
+            summaryTitle={unit.summaryTitle || test.title}
+            summaryBadge={unit.summaryBadge}
+            heroImageUrl={unit.heroImageUrl}
+            heroImageAlt={unit.heroImageAlt}
+            slideCount={unit.slides.length}
           />
         )}
 
@@ -250,11 +281,20 @@ export function LearningUnitStudio({
         )}
 
         {activeStep === 'flashcards' && (
-          <FlashcardsModule decks={unit.flashcardDecks} />
+          <FlashcardsModule
+            key={`fc-${test.id}`}
+            decks={unit.flashcardDecks}
+            unitId={test.id}
+          />
         )}
 
         {activeStep === 'practice' && (
-          <PracticeTestModule variants={unit.practiceTests} />
+          <PracticeTestModule
+            key={`pt-${test.id}`}
+            variants={unit.practiceTests}
+            unitId={test.id}
+            unitTitle={test.title}
+          />
         )}
 
         {/* Bottom Comfort-Step Footer Bar */}
